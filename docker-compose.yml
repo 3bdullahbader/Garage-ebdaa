@@ -1,0 +1,19 @@
+# يُرفع على سيرفر VPS عبر Docker Manager. استبدل GITHUB_REPO بعنوان المستودع.
+services:
+  garage:
+    image: node:22-alpine
+    restart: unless-stopped
+    environment:
+      - DATA_DIR=/data
+      - PORT=3000
+      - REPO=${GITHUB_REPO}
+    command: >
+      sh -c "apk add --no-cache git >/dev/null &&
+             (git -C /src pull --ff-only || git clone --depth 1 $$REPO /src) &&
+             node /src/server.js"
+    volumes:
+      - garage-data:/data
+      - garage-src:/src
+volumes:
+  garage-data:
+  garage-src:
