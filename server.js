@@ -69,8 +69,24 @@ async function transcribe(file) {
   if (!r.ok) throw new Error('openai: ' + (j.error?.message || r.status));
   return j.text || '';
 }
+async function askOpenAI(prompt, imageName) {
+  const content = [{ type: 'text', text: prompt + '\n\nأجب بـ JSON فقط بدون أي شرح.' }];
+  if (imageName) {
+    const f = path.join(FILES, path.basename(imageName));
+    const data = (await fsp.readFile(f)).toString('base64');
+    content.push({ type: 'image_url', image_url: { url: 'data:' + (MIME[path.extname(f)] || 'image/jpeg') + ';base64,' + data } });
+  }
+  const r = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: { Authorization: 'Bearer ' + config.openaiKey, 'content-type': 'application/json' },
+    body: JSON.stringify({ model: config.openaiModel || 'gpt-4o-mini', response_format: { type: 'json_object' }, messages: [{ role: 'user', content }] })
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error('openai: ' + (j.error?.message || r.status));
+  return j.choices?.[0]?.message?.content || '';
+}
 async function askClaude(prompt, imageName) {
-  if (!config.anthropicKey) throw new Error('no_anthropic_key');
+  if (!config.anthropicKey) { if (config.openaiKey) return askOpenAI(prompt, imageName); throw new Error('no_ai_key'); }
   const content = [];
   if (imageName) {
     const f = path.join(FILES, path.basename(imageName));
@@ -95,7 +111,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (p.startsWith('/api/')) {
       const role = who(req);
-      if (p === '/api/status') return send(res, 200, { setup: !config.ownerPin, role, ai: { voice: !!config.openaiKey, claude: !!config.anthropicKey } });
+      if (p === '/api/status') return send(res, 200, { setup: !config.ownerPin, role, ai: { voice: !!config.openaiKey, claude: !!(config.anthropicKey || config.openaiKey) } });
 
       if (p === '/api/setup' && req.method === 'POST') {
         if (config.ownerPin) return send(res, 403, { error: 'already_setup' });
@@ -138,7 +154,7 @@ const server = http.createServer(async (req, res) => {
       if (p === '/api/understand' && req.method === 'POST') {
         const b = await jsonBody(req);
         try { return send(res, 200, { text: await askClaude(String(b.prompt || '').slice(0, 20000), b.image ? path.basename(b.image) : null) }); }
-        catch (e) { return send(res, 502, { error: e.message }); }
+        catch (e) { console.log('understand ERROR', e.message); return send(res, 502, { error: e.message }); }
       }
       if (p === '/api/settings') {
         if (role !== 'owner') return send(res, 403, { error: 'owner_only' });

@@ -268,7 +268,7 @@ ${F(pf+'n'+i,'القطعة أو الشغل',x.n)}
 <label class="fl"><span>المورد أو المحل</span><input id="${pf}su${i}" list="sups" placeholder="المميز، جافي، كهرباء…" value="${esc(x.sup&&x.sup!=='—'?x.sup:'')}"></label>
 ${SELW(pf+'w'+i,'كفالة المورد لنا',x.war)}
 ${F(pf+'c'+i,'علينا (شراء)',x.cost,1)}${F(pf+'s'+i,'على الزبون',x.sell,1)}</div>
-${x.reading?'<p class="tip" style="margin:6px 0 0">Claude يقرأ الفاتورة…</p>':''}
+${x.reading?'<p class="tip" style="margin:6px 0 0">أقرأ الفاتورة…</p>':''}
 <div class="row" style="margin-top:6px;align-items:center"><label class="btn g" style="min-height:36px;font-size:13px">${x.inv?'تغيير صورة الفاتورة':'صورة فاتورة البند'}<input type="file" accept="image/*" data-inv data-pf="${pf}" data-i="${i}" hidden></label>${x.inv?`<img src="${x.inv}" alt="فاتورة" data-showinv="${pf}:${i}" style="width:44px;height:44px;object-fit:cover;border-radius:8px;cursor:pointer;border:1px solid var(--line)">`:''}${x.invNo?`<span class="tip" style="margin:0">فاتورة رقم ${esc(x.invNo)}</span>`:''}<button class="btn g" ${del}="${i}" style="min-height:36px;font-size:13px;margin-inline-start:auto">حذف</button></div></div>`;
 const val=id=>document.getElementById(id)?.value.trim()??'';
 const nval=id=>{const v=num(val(id));return isNaN(v)?null:v};
@@ -294,9 +294,9 @@ function compact(r){
   if(r.cwar)L.push(['كفالة للزبون',W(r.cwar)]);
   if(r.st)L.push(['الحالة',ST[r.st][0]]);
   if(r.note)L.push(['ملاحظة',r.note]);
-  return `<div class="rev"><h3>تمام كذا؟${r.ai?' <span class="tip" style="font-weight:400">· فهمه Claude</span>':''}</h3><dl>${L.map(([a,b,w])=>`<dt>${a}</dt><dd${w?' style="color:var(--warn)"':''}>${esc(b)}</dd>`).join('')}</dl>
+  return `<div class="rev"><h3>تمام كذا؟${r.ai?' <span class="tip" style="font-weight:400">· فهمه الذكاء الاصطناعي</span>':''}</h3><dl>${L.map(([a,b,w])=>`<dt>${a}</dt><dd${w?' style="color:var(--warn)"':''}>${esc(b)}</dd>`).join('')}</dl>
 ${r.pay&&!r.m?`<p class="tip" style="margin:8px 0 4px;color:var(--bad)">اختر طريقة الدفع:</p><div class="row" style="margin-top:0">${['كاش','كي نت','ومض','رابط'].map(m=>`<button class="btn g" data-m="${m}">${m}</button>`).join('')}</div>`:''}
-${(r.photos||[]).length||(r.parts||[]).some(x=>x.inv)?`<p class="tip" style="margin:8px 0 0">الصور: ${(r.photos||[]).length+(r.parts||[]).filter(x=>x.inv).length}</p>`:''}${(r.parts||[]).some(x=>x.reading)?'<p class="tip">Claude يقرأ الفاتورة…</p>':''}
+${(r.photos||[]).length||(r.parts||[]).some(x=>x.inv)?`<p class="tip" style="margin:8px 0 0">الصور: ${(r.photos||[]).length+(r.parts||[]).filter(x=>x.inv).length}</p>`:''}${(r.parts||[]).some(x=>x.reading)?'<p class="tip">أقرأ الفاتورة…</p>':''}
 <button class="btn o" data-ok style="width:100%;font-size:20px;min-height:56px;margin-top:12px">حفظ</button>
 <div class="row"><label class="btn g" style="flex:1">صورة فاتورة<input type="file" accept="image/*" data-ph="inv" hidden></label><label class="btn g" style="flex:1">صورة أو فيديو<input type="file" accept="image/*,video/*" data-ph="car" hidden></label></div>
 <div class="row"><button class="btn g" data-full style="flex:1">تعديل التفاصيل</button><button class="btn g" data-no>إلغاء</button></div></div>`;
@@ -310,7 +310,7 @@ function review(r){
 <p class="tip" style="margin:10px 0 4px">القطع:</p>${DL()}${(r.parts||[]).map((x,i)=>prow('rp',i,x,'data-rdp')).join('')}<button class="btn g" data-rap>+ قطعة</button>`;
   const IS='font:inherit;font-size:16px;min-height:44px;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink)';
   const who=r.who||r.match?.who||'',ph=r.phone||r.match?.phone||'';
-  return `<div class="rev"><h3>تأكد قبل الحفظ${r.ai?' · فهمه Claude':''}</h3>
+  return `<div class="rev"><h3>تأكد قبل الحفظ${r.ai?' · فهمه الذكاء الاصطناعي':''}</h3>
 <p class="tip" style="margin:4px 0">العميل${!ph?' · <b style="color:var(--warn)">بدون رقم، تقدر تكمله بعدين</b>':''}:</p>
 <div class="row" style="margin:0 0 10px"><input id="cname" placeholder="اسم العميل" value="${esc(who)}" style="${IS};flex:1 1 140px"><input id="cphone" type="tel" inputmode="tel" placeholder="رقم التلفون" value="${esc(ph)}" style="${IS};flex:1 1 130px;direction:ltr;text-align:right"></div>${edit}<dl style="margin-top:10px">${rows.map(([a,b])=>`<dt>${a}</dt><dd>${esc(b)}</dd>`).join('')}</dl>
 <div class="pay"><p class="tip" style="margin:10px 0 4px">الدفع${r.pay&&!r.m?' · <b style="color:var(--bad)">اختر الطريقة</b>':''}:</p>
@@ -488,14 +488,14 @@ async function boot(){
   const r=await api('/api/state');SV=r.j.ver||0;S=r.j.state&&r.j.state.cars?{...blank(),...r.j.state}:blank();delete S.view;lastSent=JSON.stringify(S);
   document.getElementById('auth')?.remove();
   if(ROLE==='staff'){document.querySelector('.sw').style.display='none';show(true)}else{document.getElementById('setB').style.display='';show(false)}
-  if(!st.ai.voice||!st.ai.claude)toast(ROLE==='owner'?'نصيحة: أضف مفتاح OpenAI ومفتاح Claude من «الإعدادات» عشان يشتغل الصوت والفهم.':'الصوت والفهم التلقائي يحتاجون إعداد من المالك. تقدر تكتب الحين.');
+  if(!st.ai.voice)toast(ROLE==='owner'?'نصيحة: أضف مفتاح OpenAI من «الإعدادات» عشان يشتغل الصوت والفهم.':'الصوت والفهم التلقائي يحتاجون إعداد من المالك. تقدر تكتب الحين.');
 }
 document.getElementById('outB').onclick=async()=>{await api('/api/logout');location.reload()};
 document.getElementById('setB').onclick=async()=>{
   const st=(await api('/api/settings')).j;const IS='font:inherit;font-size:16px;min-height:44px;width:100%;border:1px solid var(--line);border-radius:12px;padding:0 10px;background:var(--bg);color:var(--ink);direction:ltr';
   MB.innerHTML=`<h3>الإعدادات</h3><p class="tip">المفاتيح تنحفظ على السيرفر بس، وما تنعرض مرة ثانية.</p>
   <label class="fl w"><span>مفتاح OpenAI (للصوت) · ${st.openai?'<b style="color:var(--ok)">مضاف</b>':'<b style="color:var(--warn)">غير مضاف</b>'}</span><input id="k1" type="password" autocomplete="off" placeholder="sk-…" style="${IS}"></label>
-  <label class="fl w" style="margin-top:10px"><span>مفتاح Claude (للفهم والفواتير) · ${st.anthropic?'<b style="color:var(--ok)">مضاف</b>':'<b style="color:var(--warn)">غير مضاف</b>'}</span><input id="k2" type="password" autocomplete="off" placeholder="sk-ant-…" style="${IS}"></label>
+  <label class="fl w" style="margin-top:10px"><span>مفتاح Claude (اختياري، OpenAI يكفي للفهم والفواتير) · ${st.anthropic?'<b style="color:var(--ok)">مضاف</b>':'<b style="color:var(--warn)">غير مضاف</b>'}</span><input id="k2" type="password" autocomplete="off" placeholder="sk-ant-…" style="${IS}"></label>
   <div class="fg" style="margin-top:10px"><label class="fl"><span>رمز جديد لك</span><input id="np1" type="password" inputmode="numeric" autocomplete="new-password" style="${IS}"></label><label class="fl"><span>رمز جديد لياسين</span><input id="np2" type="password" inputmode="numeric" autocomplete="off" style="${IS}"></label></div>
   <p class="tip">تغيير رمز ياسين يطلّعه من النظام لين يدخل بالرمز الجديد.</p>
   <div class="row"><button class="btn o" id="sv" style="flex:1">حفظ</button><button class="btn g" data-x>إغلاق</button></div>`;M.style.display='grid';
