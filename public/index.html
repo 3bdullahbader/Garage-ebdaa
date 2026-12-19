@@ -107,6 +107,12 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;border-r
 <p class="tip" id="tip">اضغط المايك وقول كل شي: العميل، السيارة، الشغل، الأسعار، الدفع.</p>
 <div class="samp" id="samp"></div>
 <div id="audp" style="display:none;margin-bottom:8px"></div>
+<div id="recbar" style="display:none;margin-bottom:10px;background:var(--bg);border:2px solid var(--bad);border-radius:16px;padding:10px 12px">
+<div style="display:flex;align-items:center;gap:8px;font-weight:700"><span id="rdot" style="width:12px;height:12px;border-radius:50%;background:var(--bad);display:inline-block"></span><span>يسجّل الحين</span><span id="rtime" style="margin-inline-start:auto;font-variant-numeric:tabular-nums;direction:ltr">0:00</span></div>
+<canvas id="rwave" height="56" style="width:100%;height:56px;display:block;margin:8px 0"></canvas>
+<div class="row" style="margin-top:0"><button class="btn o" id="rstop" style="flex:1;background:var(--bad)">إيقاف وإرسال</button><button class="btn g" id="rcancel">إلغاء</button></div>
+</div>
+<style>@keyframes blink{50%{opacity:.25}}#rdot{animation:blink 1s infinite}</style>
 <div class="mic">
 <button class="big" id="rec" aria-label="تكلم"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <textarea id="say" placeholder="اكتب أو تكلم… عربي أو English"></textarea>
@@ -343,7 +349,26 @@ const tO=document.getElementById('tO'),tY=document.getElementById('tY'),say=docu
 tO.onclick=()=>show(false);tY.onclick=()=>show(true);
 const rec=document.getElementById('rec'),sendB=document.getElementById('send');
 sendB.onclick=async()=>{const t=say.value.trim();if(!t||sendB.disabled)return;const aud=window._aud;window._aud=null;showAud();if(DIC&&rec.classList.contains('on'))try{await DIC.stop()}catch(e){};sendB.disabled=true;say.value='';base='';S.feed.push({sys:pend?'أصحح…':'جاري الفهم…'});yassin();if(pend){const o=pend,orig=o.orig||o.raw,fx=(o.fixes||[]).concat(t);const r=await understand(orig+'\nتصحيح من ياسين (له الأولوية على الرسالة): '+fx.join('، '));r.raw=orig;r.orig=orig;r.fixes=fx;r.photos=o.photos;r.note=o.note;r.who=r.who||o.who;r.phone=r.phone||o.phone;(r.parts||[]).forEach((x,i)=>{const q=(o.parts||[])[i];if(q&&q.inv&&!x.inv){x.inv=q.inv;x.invNo=x.invNo||q.invNo}});if(!r.m&&o.m&&r.pay)r.m=o.m;r.audios=(o.audios||[]).concat(aud?[aud]:[]);pend=r}else{pend=await understand(t);pend.audios=aud?[aud]:[]}S.feed.pop();sendB.disabled=false;yassin()};
-let MR=null,chunks=[];
+let MR=null,chunks=[],VZ=null;
+function startViz(st){
+  const bar=document.getElementById('recbar'),cv=document.getElementById('rwave'),tm=document.getElementById('rtime');
+  bar.style.display='block';document.getElementById('dock')&&yassin&&0;
+  const t0=Date.now();let ctx,an,data;
+  try{ctx=new (window.AudioContext||window.webkitAudioContext)();ctx.resume?.();const src=ctx.createMediaStreamSource(st);an=ctx.createAnalyser();an.fftSize=1024;src.connect(an);data=new Uint8Array(an.fftSize)}catch(e){}
+  const hist=[];
+  const draw=()=>{const s=Math.floor((Date.now()-t0)/1000);tm.textContent=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+    const w=cv.clientWidth,h=56,dpr=devicePixelRatio||1;if(cv.width!==w*dpr){cv.width=w*dpr;cv.height=h*dpr}
+    const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);g.clearRect(0,0,w,h);
+    let lvl=0;if(an){an.getByteTimeDomainData(data);let sum=0;for(const v of data){const x=(v-128)/128;sum+=x*x}lvl=Math.min(1,Math.sqrt(sum/data.length)*4)}
+    hist.push(lvl);const n=Math.floor(w/5);while(hist.length>n)hist.shift();
+    g.fillStyle=getComputedStyle(document.documentElement).getPropertyValue('--or')||'#f26b1d';
+    hist.forEach((v,i)=>{const bh=Math.max(3,v*(h-6));g.fillRect(w-(hist.length-i)*5,(h-bh)/2,3,bh)});
+    VZ.raf=requestAnimationFrame(draw)};
+  VZ={ctx,raf:0};draw();
+}
+function stopViz(){document.getElementById('recbar').style.display='none';if(VZ){cancelAnimationFrame(VZ.raf);try{VZ.ctx&&VZ.ctx.close()}catch(e){}VZ=null}}
+document.getElementById('rstop').onclick=()=>{if(MR&&MR.state==='recording')MR.stop()};
+document.getElementById('rcancel').onclick=()=>{if(MR&&MR.state==='recording'){MR._discard=true;MR.stop()}};
 function showAud(){const d=document.getElementById('audp');if(!window._aud){d.style.display='none';d.innerHTML='';return}d.style.display='block';d.innerHTML=`<p class="tip" style="margin:0 0 4px">تسجيلك محفوظ، وبينضاف مع الرسالة اللي ترسلها:</p><audio controls src="${esc(window._aud)}" style="width:100%"></audio>`}
 rec.onclick=async()=>{
   if(MR&&MR.state==='recording'){MR.stop();return}
@@ -352,13 +377,14 @@ rec.onclick=async()=>{
     const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
     MR=new MediaRecorder(st,type?{mimeType:type}:undefined);chunks=[];
     MR.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    MR.onstop=async()=>{st.getTracks().forEach(t=>t.stop());rec.classList.remove('on');const blob=new Blob(chunks,{type:(MR.mimeType||type||'audio/mp4').split(';')[0]});if(blob.size<800){toast('التسجيل قصير جداً أو ما وصل صوت. جرّب مرة ثانية وتكلم ثانيتين على الأقل.');return}
+    startViz(st);
+    MR.onstop=async()=>{st.getTracks().forEach(t=>t.stop());rec.classList.remove('on');stopViz();if(MR._discard){toast('انلغى التسجيل');return}const blob=new Blob(chunks,{type:(MR.mimeType||type||'audio/mp4').split(';')[0]});if(blob.size<800){toast('التسجيل قصير جداً أو ما وصل صوت. جرّب مرة ثانية وتكلم ثانيتين على الأقل.');return}
       toast('أحوّل صوتك لكلام…');sendB.disabled=true;
       try{const r=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':blob.type},body:blob});const j=await r.json();sendB.disabled=false;window._aud=j.url;showAud();
         if(j.text){say.value=(say.value?say.value+' ':'')+j.text;sendB.onclick()}
         else toast(j.error&&/no_openai_key/.test(j.error)?'انحفظ الصوت، بس تحويله لكلام يحتاج مفتاح OpenAI في الإعدادات. اكتب الكلام وأرسل.':(j.error?'خطأ في تحويل الصوت: '+j.error:'ما قدرت أفهم الصوت، اكتبه وأرسل.'))}
       catch(e){sendB.disabled=false;toast('صار خطأ في رفع الصوت: '+(e.message||e))}};
-    MR.start(1000);rec.classList.add('on');toast('أسجّل… اضغط المايك مرة ثانية لما تخلص')}
+    MR.start(1000);rec.classList.add('on')}
   catch(e){hint()}
 };
 function hint(){say.focus();document.getElementById('tip').textContent='الميكروفون مقفول. اسمح للمتصفح باستخدام الميكروفون، أو استخدم مايك الكيبورد.'}
