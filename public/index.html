@@ -352,13 +352,13 @@ rec.onclick=async()=>{
     const type=['audio/mp4','audio/webm;codecs=opus','audio/webm'].find(t=>MediaRecorder.isTypeSupported?.(t))||'';
     MR=new MediaRecorder(st,type?{mimeType:type}:undefined);chunks=[];
     MR.ondataavailable=e=>e.data.size&&chunks.push(e.data);
-    MR.onstop=async()=>{st.getTracks().forEach(t=>t.stop());rec.classList.remove('on');const blob=new Blob(chunks,{type:(MR.mimeType||type||'audio/mp4').split(';')[0]});if(blob.size<800)return;
+    MR.onstop=async()=>{st.getTracks().forEach(t=>t.stop());rec.classList.remove('on');const blob=new Blob(chunks,{type:(MR.mimeType||type||'audio/mp4').split(';')[0]});if(blob.size<800){toast('التسجيل قصير جداً أو ما وصل صوت. جرّب مرة ثانية وتكلم ثانيتين على الأقل.');return}
       toast('أحوّل صوتك لكلام…');sendB.disabled=true;
       try{const r=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':blob.type},body:blob});const j=await r.json();sendB.disabled=false;window._aud=j.url;showAud();
         if(j.text){say.value=(say.value?say.value+' ':'')+j.text;sendB.onclick()}
-        else toast(j.error&&/key/.test(j.error)?'انحفظ الصوت، بس تحويله لكلام يحتاج مفتاح OpenAI في الإعدادات. اكتب الكلام وأرسل.':'ما قدرت أفهم الصوت، اكتبه وأرسل.')}
-      catch(e){sendB.disabled=false;toast('صار خطأ في رفع الصوت')}};
-    MR.start();rec.classList.add('on');toast('أسجّل… اضغط المايك مرة ثانية لما تخلص')}
+        else toast(j.error&&/no_openai_key/.test(j.error)?'انحفظ الصوت، بس تحويله لكلام يحتاج مفتاح OpenAI في الإعدادات. اكتب الكلام وأرسل.':(j.error?'خطأ في تحويل الصوت: '+j.error:'ما قدرت أفهم الصوت، اكتبه وأرسل.'))}
+      catch(e){sendB.disabled=false;toast('صار خطأ في رفع الصوت: '+(e.message||e))}};
+    MR.start(1000);rec.classList.add('on');toast('أسجّل… اضغط المايك مرة ثانية لما تخلص')}
   catch(e){hint()}
 };
 function hint(){say.focus();document.getElementById('tip').textContent='الميكروفون مقفول. اسمح للمتصفح باستخدام الميكروفون، أو استخدم مايك الكيبورد.'}

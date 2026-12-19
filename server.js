@@ -132,6 +132,7 @@ const server = http.createServer(async (req, res) => {
         const f = await saveFile(await body(req, 30e6), req.headers['content-type']);
         let text = '', error = null;
         try { text = await transcribe(f); } catch (e) { error = e.message; }
+        console.log('voice', f.name, f.type, (await fsp.stat(path.join(FILES, f.name))).size, 'bytes', error ? 'ERROR ' + error : 'ok ' + text.length + ' chars');
         return send(res, 200, { ...f, text, error });
       }
       if (p === '/api/understand' && req.method === 'POST') {
