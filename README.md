@@ -12,6 +12,6 @@
 - المفاتيح يدخلها المالك من «الإعدادات» داخل النظام، وتنحفظ في `config.json` على السيرفر فقط.
 
 ## النشر
-- السيرفر: Hostinger VPS (KVM 2)، عبر Docker Manager بملف `docker-compose.yml`.
+- السيرفر: Hostinger VPS (KVM 2، رقم 1813851)، مشروع Docker Manager اسمه `garage`، والرابط https://srv1813851.hstgr.cloud
 - التحديث: ادفع التعديل على GitHub ثم أعد تشغيل المشروع في Docker Manager (يسحب آخر نسخة عند التشغيل).
 - البيانات في volume اسمه `garage-data` ولا تتأثر بالتحديث.

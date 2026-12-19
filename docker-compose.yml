@@ -1,19 +1,41 @@
-# يُرفع على سيرفر VPS عبر Docker Manager. استبدل GITHUB_REPO بعنوان المستودع.
+# المشروع "garage" على سيرفر VPS (Docker Manager). عند إعادة التشغيل يسحب آخر نسخة من GitHub.
 services:
+  traefik:
+    image: traefik:v3.6
+    restart: unless-stopped
+    command:
+      - --providers.docker=true
+      - --providers.docker.exposedbydefault=false
+      - --entrypoints.web.address=:80
+      - --entrypoints.web.http.redirections.entrypoint.to=websecure
+      - --entrypoints.web.http.redirections.entrypoint.scheme=https
+      - --entrypoints.websecure.address=:443
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge=true
+      - --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
+      - --certificatesresolvers.letsencrypt.acme.storage=/letsencrypt/acme.json
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - traefik-certs:/letsencrypt
   garage:
     image: node:22-alpine
     restart: unless-stopped
     environment:
       - DATA_DIR=/data
       - PORT=3000
-      - REPO=${GITHUB_REPO}
-    command: >
-      sh -c "apk add --no-cache git >/dev/null &&
-             (git -C /src pull --ff-only || git clone --depth 1 $$REPO /src) &&
-             node /src/server.js"
+    command: sh -c "apk add --no-cache git >/dev/null && (git -C /src pull --ff-only || git clone --depth 1 https://github.com/3bdullahbader/garage-ebdaa /src) && node /src/server.js"
     volumes:
       - garage-data:/data
       - garage-src:/src
+    labels:
+      - traefik.enable=true
+      - traefik.http.routers.garage.rule=Host(`srv1813851.hstgr.cloud`)
+      - traefik.http.routers.garage.entrypoints=websecure
+      - traefik.http.routers.garage.tls.certresolver=letsencrypt
+      - traefik.http.services.garage.loadbalancer.server.port=3000
 volumes:
   garage-data:
   garage-src:
+  traefik-certs:
