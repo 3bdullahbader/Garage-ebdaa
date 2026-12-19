@@ -106,6 +106,7 @@ label.btn{display:inline-flex;align-items:center;justify-content:center;border-r
 <div class="dock" id="dock"><div class="in">
 <p class="tip" id="tip">اضغط المايك وقول كل شي: العميل، السيارة، الشغل، الأسعار، الدفع.</p>
 <div class="samp" id="samp"></div>
+<div id="audp" style="display:none;margin-bottom:8px"></div>
 <div class="mic">
 <button class="big" id="rec" aria-label="تكلم"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
 <textarea id="say" placeholder="اكتب أو تكلم… عربي أو English"></textarea>
@@ -341,8 +342,9 @@ function show(y){document.getElementById('O').style.display=y?'none':'block';doc
 const tO=document.getElementById('tO'),tY=document.getElementById('tY'),say=document.getElementById('say'),M=document.getElementById('m'),MB=document.getElementById('mb');
 tO.onclick=()=>show(false);tY.onclick=()=>show(true);
 const rec=document.getElementById('rec'),sendB=document.getElementById('send');
-sendB.onclick=async()=>{const t=say.value.trim();if(!t||sendB.disabled)return;const aud=window._aud;window._aud=null;if(DIC&&rec.classList.contains('on'))try{await DIC.stop()}catch(e){};sendB.disabled=true;say.value='';base='';S.feed.push({sys:pend?'أصحح…':'جاري الفهم…'});yassin();if(pend){const o=pend,orig=o.orig||o.raw,fx=(o.fixes||[]).concat(t);const r=await understand(orig+'\nتصحيح من ياسين (له الأولوية على الرسالة): '+fx.join('، '));r.raw=orig;r.orig=orig;r.fixes=fx;r.photos=o.photos;r.note=o.note;r.who=r.who||o.who;r.phone=r.phone||o.phone;(r.parts||[]).forEach((x,i)=>{const q=(o.parts||[])[i];if(q&&q.inv&&!x.inv){x.inv=q.inv;x.invNo=x.invNo||q.invNo}});if(!r.m&&o.m&&r.pay)r.m=o.m;r.audios=(o.audios||[]).concat(aud?[aud]:[]);pend=r}else{pend=await understand(t);pend.audios=aud?[aud]:[]}S.feed.pop();sendB.disabled=false;yassin()};
+sendB.onclick=async()=>{const t=say.value.trim();if(!t||sendB.disabled)return;const aud=window._aud;window._aud=null;showAud();if(DIC&&rec.classList.contains('on'))try{await DIC.stop()}catch(e){};sendB.disabled=true;say.value='';base='';S.feed.push({sys:pend?'أصحح…':'جاري الفهم…'});yassin();if(pend){const o=pend,orig=o.orig||o.raw,fx=(o.fixes||[]).concat(t);const r=await understand(orig+'\nتصحيح من ياسين (له الأولوية على الرسالة): '+fx.join('، '));r.raw=orig;r.orig=orig;r.fixes=fx;r.photos=o.photos;r.note=o.note;r.who=r.who||o.who;r.phone=r.phone||o.phone;(r.parts||[]).forEach((x,i)=>{const q=(o.parts||[])[i];if(q&&q.inv&&!x.inv){x.inv=q.inv;x.invNo=x.invNo||q.invNo}});if(!r.m&&o.m&&r.pay)r.m=o.m;r.audios=(o.audios||[]).concat(aud?[aud]:[]);pend=r}else{pend=await understand(t);pend.audios=aud?[aud]:[]}S.feed.pop();sendB.disabled=false;yassin()};
 let MR=null,chunks=[];
+function showAud(){const d=document.getElementById('audp');if(!window._aud){d.style.display='none';d.innerHTML='';return}d.style.display='block';d.innerHTML=`<p class="tip" style="margin:0 0 4px">تسجيلك محفوظ، وبينضاف مع الرسالة اللي ترسلها:</p><audio controls src="${esc(window._aud)}" style="width:100%"></audio>`}
 rec.onclick=async()=>{
   if(MR&&MR.state==='recording'){MR.stop();return}
   if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder){hint();return}
@@ -352,7 +354,7 @@ rec.onclick=async()=>{
     MR.ondataavailable=e=>e.data.size&&chunks.push(e.data);
     MR.onstop=async()=>{st.getTracks().forEach(t=>t.stop());rec.classList.remove('on');const blob=new Blob(chunks,{type:(MR.mimeType||type||'audio/mp4').split(';')[0]});if(blob.size<800)return;
       toast('أحوّل صوتك لكلام…');sendB.disabled=true;
-      try{const r=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':blob.type},body:blob});const j=await r.json();sendB.disabled=false;window._aud=j.url;
+      try{const r=await fetch('/api/voice',{method:'POST',headers:{'Content-Type':blob.type},body:blob});const j=await r.json();sendB.disabled=false;window._aud=j.url;showAud();
         if(j.text){say.value=(say.value?say.value+' ':'')+j.text;sendB.onclick()}
         else toast(j.error&&/key/.test(j.error)?'انحفظ الصوت، بس تحويله لكلام يحتاج مفتاح OpenAI في الإعدادات. اكتب الكلام وأرسل.':'ما قدرت أفهم الصوت، اكتبه وأرسل.')}
       catch(e){sendB.disabled=false;toast('صار خطأ في رفع الصوت')}};
